@@ -14,9 +14,11 @@ import { WorkPage } from './pages/work/WorkPage';
 import { HelpdeskSimulatorPage } from './pages/work/HelpdeskSimulatorPage';
 import { ProfilePage } from './pages/profile/ProfilePage';
 
+const routerBasename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
+
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={routerBasename}>
       <Routes>
         <Route element={<AppLayout />}>
           <Route path="/" element={<DashboardPage />} />
