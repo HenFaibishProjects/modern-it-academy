@@ -1,6 +1,8 @@
-import type { Chapter } from '../types/curriculum';
+import type { Chapter, Curriculum, Lesson } from '../types/curriculum';
+import baseCurriculumJson from '../../curriculum-v3-chapter1-complete.json';
+import storageUpdatesJson from '../../curriculum-v3-import-storage.json';
 
-export const INITIAL_CHAPTERS: Chapter[] = [
+const LEGACY_INITIAL_CHAPTERS: Chapter[] = [
   {
     id: 'modern-hardware',
     order: 1,
@@ -253,3 +255,31 @@ export const INITIAL_CHAPTERS: Chapter[] = [
     ],
   },
 ];
+
+const baseCurriculum = baseCurriculumJson as unknown as Curriculum;
+const storageUpdates = storageUpdatesJson as unknown as Curriculum;
+
+const lessonUpdates = new Map<string, Lesson>(
+  storageUpdates.chapters
+    .flatMap(chapter => chapter.subchapters)
+    .flatMap(subchapter => subchapter.lessons)
+    .filter(lesson => lesson.content.trim().length > 0)
+    .map(lesson => [lesson.id, lesson]),
+);
+
+function applyLessonUpdates(chapter: Chapter): Chapter {
+  return {
+    ...chapter,
+    subchapters: chapter.subchapters.map(subchapter => ({
+      ...subchapter,
+      lessons: subchapter.lessons.map(lesson => lessonUpdates.get(lesson.id) ?? lesson),
+    })),
+  };
+}
+
+const baseChapterIds = new Set(baseCurriculum.chapters.map(chapter => chapter.id));
+
+export const INITIAL_CHAPTERS: Chapter[] = [
+  ...baseCurriculum.chapters.map(applyLessonUpdates),
+  ...LEGACY_INITIAL_CHAPTERS.filter(chapter => !baseChapterIds.has(chapter.id)),
+].sort((a, b) => a.order - b.order);
